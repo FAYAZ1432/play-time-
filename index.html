@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معمل الأحياء الحيوية</title>
+<link rel="icon" href="icon.png">
+<script src="isolate.js"></script>
+<style>
+@font-face { font-family: Naskh; src: url(font.ttf); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: #ece4d0; overflow: hidden; font-family: Naskh, "Noto Sans Arabic", Tahoma, sans-serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#cover { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; background: #050504; transition: opacity .6s; }
+#cover.gone { opacity: 0; pointer-events: none; }
+h1 { margin: 0; font-size: clamp(30px, 6vw, 60px); }
+p { margin: 0; max-width: 34em; line-height: 1.8; color: #b9b19d; }
+#bar { width: min(420px, 78vw); height: 6px; background: #25231d; }
+#fill { width: 0; height: 100%; background: #5fc48a; transition: width .2s; }
+button { font: inherit; font-size: 22px; padding: 10px 44px; color: #14120d; background: #ece4d0; border: 0; cursor: pointer; }
+button:focus-visible { outline: 3px solid #5fc48a; outline-offset: 3px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1"></canvas>
+<main id="cover">
+  <h1>معمل الأحياء الحيوية</h1>
+  <p id="state" role="status">تُنزَّل اللعبة…</p>
+  <div id="bar"><div id="fill"></div></div>
+  <button id="play" hidden>ابدأ</button>
+  <p id="note">تُلعب بلوحة المفاتيح والفأرة على الكمبيوتر. السماعات أفضل.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id), canvas = $('canvas');
+const say = text => { $('state').textContent = text; };
+const fail = text => { say(text); $('bar').hidden = $('play').hidden = true; };
+let locked = false, wantMouse = false, full = false, started = false;
+
+const packs = [["base", 26770542], ["models1", 21624842], ["models2", 25340569]], data = {};
+
+var Module = {
+  canvas,
+  preRun: [() => {
+    FS.mkdir('/save');
+    FS.mount(IDBFS, {}, '/save');
+    addRunDependency('save');
+    FS.syncfs(true, () => removeRunDependency('save'));
+  }],
+  getPreloadedPackage: name => { const d = data[name]; delete data[name]; return d; },
+  printErr: text => console.warn(text),
+  onAbort: () => fail('توقفت اللعبة بسبب خطأ. حدّث الصفحة وجرّب مرة أخرى.'),
+  // تستدعيها اللعبة
+  keepSave: () => { clearTimeout(Module.saving); Module.saving = setTimeout(() => FS.syncfs(false, () => {}), 50); },
+  wantFull: on => { if (on !== undefined && !!on !== full) { full = !!on; applyFull(); } },
+  failed: () => fail('تعذر تجهيز اللعبة على هذا الجهاز. جرّب متصفحًا آخر.'),
+  step: (n, all, ms) => {
+    console.debug('load', n, Math.round(ms));
+    $('fill').style.width = 100 * n / all + '%';
+    if (n === all) Module.ready();
+  },
+  ready: () => { $('cover').classList.add('gone'); canvas.focus(); started = true; }
+};
+
+function applyFull() {
+  const now = !!document.fullscreenElement;
+  if (full && !now) document.documentElement.requestFullscreen().then(() => navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock().catch(() => {})).catch(() => {});
+  if (!full && now) document.exitFullscreen().catch(() => {});
+}
+// الفأرة: raylib تطلب حجزها، والمتصفح قد يرفض حتى تُضغط الصفحة، فنعيد الطلب عند أول ضغطة
+const ask = canvas.requestPointerLock.bind(canvas), leave = document.exitPointerLock.bind(document);
+canvas.requestPointerLock = o => { wantMouse = true; const p = ask(o); if (p && p.catch) p.catch(() => {}); return p; };
+document.exitPointerLock = () => { wantMouse = false; leave(); };
+document.addEventListener('pointerlockchange', () => {
+  const on = document.pointerLockElement === canvas;
+  if (locked && !on && wantMouse) Module.lostMouse = true;
+  locked = on;
+});
+for (const kind of ['mousedown', 'keydown']) window.addEventListener(kind, () => {
+  if (!started) return;
+  if (wantMouse && !locked) canvas.requestPointerLock();
+  if (full && !document.fullscreenElement && kind === 'mousedown') applyFull();
+}, true);
+// أزرار اللعبة لا تفتح أوامر المتصفح
+window.addEventListener('keydown', e => { if (started && !['F5', 'F11', 'F12'].includes(e.key) && !(e.ctrlKey && e.shiftKey)) e.preventDefault(); }, true);
+window.addEventListener('contextmenu', e => e.preventDefault());
+// Ctrl مع W يغلق الصفحة، ولا يمكن منعه خارج ملء الشاشة، فنطلب التأكيد قبل الإغلاق
+window.addEventListener('beforeunload', e => { if (started && locked) { e.preventDefault(); e.returnValue = ''; } });
+
+async function load() {
+  if (window.isolating) return;          // isolate.js يعيد فتح الصفحة الآن
+  if (!window.crossOriginIsolated) return fail('هذا المتصفح لا يدعم ما تحتاجه اللعبة. جرّب Chrome أو Edge أو Firefox على الكمبيوتر.');
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return fail('كرت الشاشة أو المتصفح لا يدعم WebGL 2، وهو لازم للعبة.');
+  // الحزم مضغوطة، فننزّلها ونفكها هنا ثم تأخذها ملفات base.js وأخواتها جاهزة
+  const total = packs.reduce((n, p) => n + p[1], 0), mb = n => Math.round(n / 1048576);
+  let got = 0;
+  try {
+    await Promise.all(packs.map(async ([name]) => {
+      const r = await fetch(name + '.data.gz');
+      if (!r.ok) throw r.status;
+      const meter = new TransformStream({transform(chunk, c) {
+        got += chunk.length;
+        $('fill').style.width = 100 * got / total + '%';
+        say(`تُنزَّل اللعبة: ${mb(got)} من ${mb(total)} ميجابايت`);
+        c.enqueue(chunk);
+      }});
+      data[name + '.data'] = await new Response(r.body.pipeThrough(meter).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    }));
+    for (const src of [...packs.map(p => p[0]), 'game']) await new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = src + '.js';
+      s.onload = ok;
+      s.onerror = no;
+      document.body.append(s);
+    });
+  } catch (e) {
+    console.error(e);
+    fail('تعذر تنزيل اللعبة. تأكد من الاتصال وحدّث الصفحة.');
+  }
+}
+// ضغطة «ابدأ» تسمح للمتصفح بتشغيل الصوت وحجز الفأرة. بعدها يبدأ التجهيز
+Module.noInitialRun = true;
+Module.onRuntimeInitialized = () => {
+  say('اللعبة جاهزة');
+  $('bar').hidden = true;
+  $('play').hidden = false;
+  $('play').focus();
+};
+$('play').onclick = () => {
+  $('play').hidden = true;
+  $('bar').hidden = false;
+  $('fill').style.width = 0;
+  say('يُجهَّز المعمل، وقد يستغرق ذلك نصف دقيقة…');
+  setTimeout(() => { if (callMain([])) fail('تعذر تجهيز اللعبة على هذا الجهاز.'); }, 80);
+};
+load();
+</script>
+</body>
+</html>
