@@ -236,18 +236,6 @@
 
 - `sfx/`: `alarm_loop.wav`، `buzz_loop.wav`، `charge.wav`، `chase_loop.wav`، `correct.wav`، `done.wav`، `drone_loop.wav`، `hand_back.wav`، `hand_hit_1.wav`، `hand_hit_2.wav`، `hand_hit_3.wav`، `hand_loop.wav`، `hand_shoot.wav`، `hum_loop.wav`، `phone_dead.wav`، `pickup_big.wav`، `radio_in.wav`، `radio_loop.wav`، `radio_out.wav`، `steam_loop.wav`، `stinger.wav`، `sword_on.wav`، `sword_swing_1.wav`، `sword_swing_2.wav`، `sword_swing_3.wav`، `wrong.wav`، `zap_1.wav`، `zap_2.wav`، `zap_3.wav`
 
-## صوت الأستاذ
-
-العدد 17 من 136 جملة في `voice_script.csv`. الجملة التي لم تُولَّد بعد تظهر نصًا فقط.
-
-| | |
-|---|---|
-| الخدمة | [ElevenLabs](https://elevenlabs.io)، نموذج `eleven_v4` |
-| الصوت | Bandar - Youthful, Warm، المعرّف `aLv8a8fbjjLsORNUDQ1J` |
-| الرخصة | الخطة المجانية: [للاستعمال غير التجاري فقط، ومع ذكر elevenlabs.io عند النشر](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) |
-
-الملفات: `abdulrahman_001.mp3`، `abdulrahman_002.mp3`، `abdulrahman_003.mp3`، `abdulrahman_004.mp3`، `abdulrahman_005.mp3`، `abdulrahman_006.mp3`، `abdulrahman_007.mp3`، `abdulrahman_008.mp3`، `abdulrahman_009.mp3`، `abdulrahman_015.mp3`، `abdulrahman_017.mp3`، `abdulrahman_018.mp3`، `abdulrahman_019.mp3`، `abdulrahman_050.mp3`، `abdulrahman_053.mp3`، `abdulrahman_054.mp3`، `abdulrahman_055.mp3`
-
 ## الخطوط والمكتبات
 
 - خطا Noto Naskh Arabic وNoto Sans: SIL OFL، والنص في `fonts/LICENSE.txt`.

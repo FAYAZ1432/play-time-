@@ -1243,7 +1243,7 @@ int runSelfTest(Game& g, const std::string& dir, int from) {
         b.tick(f3);
         b.check(!g.settings.fps, "وزر F3 يخفيه");
     }
-    for (int k = 0; k < 10; k++) b.tick(down);
+    for (int k = 0; k < 9; k++) b.tick(down);
     b.tick(ok);
     b.check(g.state == Game::Keys, "تفتح شاشة الأزرار");
     b.shot("03-keys");

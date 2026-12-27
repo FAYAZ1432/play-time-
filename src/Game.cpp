@@ -159,7 +159,6 @@ void Game::openOptions() {
                   {"حساسية الفأرة", {}, &settings.sensitivity},
                   {"الصوت العام", {}, &settings.master},
                   {"المؤثرات", {}, &settings.effects},
-                  {"صوت الأستاذ", {}, &settings.voice},
                   {"ملء الشاشة", {}, nullptr, [this, yes] { return yes(settings.fullscreen); }, [this](int) { settings.fullscreen = !settings.fullscreen; }},
                   {"علامة المهمة", {}, nullptr, [this, yes] { return yes(settings.marker); }, [this](int) { settings.marker = !settings.marker; }},
                   {"عداد الإطارات (F3)", {}, nullptr, [this, yes] { return yes(settings.fps); }, [this](int) { settings.fps = !settings.fps; }},
